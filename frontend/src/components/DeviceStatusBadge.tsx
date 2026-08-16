@@ -12,7 +12,7 @@ const COLORS: Record<Status, string> = {
 const LABELS: Record<Status, string> = {
   up: "UP",
   down: "DOWN",
-  warning: "WARNING",
+  warning: "WARN",
   unknown: "UNKNOWN",
 };
 
@@ -28,18 +28,18 @@ export function deriveStatus(deviceMetrics: Metric[], deviceIncidents: Incident[
 
 export function DeviceStatusBadge({ status }: { status: Status }) {
   return (
-    <span
-      style={{
-        display: "inline-block",
-        padding: "2px 10px",
-        borderRadius: 12,
-        fontSize: 12,
-        fontWeight: 600,
-        color: "white",
-        backgroundColor: COLORS[status],
-      }}
-    >
-      {LABELS[status]}
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+      <span
+        style={{
+          width: 7,
+          height: 7,
+          background: COLORS[status],
+          flexShrink: 0,
+        }}
+      />
+      <span className="mono" style={{ fontSize: 12, fontWeight: 600, color: "var(--text-primary)" }}>
+        {LABELS[status]}
+      </span>
     </span>
   );
 }

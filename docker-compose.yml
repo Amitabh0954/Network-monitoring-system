@@ -20,6 +20,11 @@ services:
     ports:
       - "6379:6379"
 
+  snmpsim:
+    image: tandrup/snmpsim
+    ports:
+      - "1161:161/udp"
+
   backend:
     build: ./backend
     cap_add:
@@ -32,6 +37,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_started
+      snmpsim:
         condition: service_started
     ports:
       - "8000:8000"

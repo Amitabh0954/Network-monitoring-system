@@ -13,6 +13,9 @@ class DeviceBase(BaseModel):
     is_active: bool = True
     poll_interval_seconds: int = 10
     latency_threshold_ms: float = 150.0
+    snmp_community: str = "public"
+    snmp_port: int = 161
+    link_capacity_bps: float | None = None
 
 
 class DeviceCreate(DeviceBase):
@@ -28,6 +31,9 @@ class DeviceUpdate(BaseModel):
     is_active: bool | None = None
     poll_interval_seconds: int | None = None
     latency_threshold_ms: float | None = None
+    snmp_community: str | None = None
+    snmp_port: int | None = None
+    link_capacity_bps: float | None = None
 
 
 class DeviceRead(DeviceBase):

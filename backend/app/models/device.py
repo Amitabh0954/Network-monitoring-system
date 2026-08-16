@@ -20,5 +20,8 @@ class Device(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     poll_interval_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
     latency_threshold_ms: Mapped[float] = mapped_column(Float, nullable=False, default=150.0)
+    snmp_community: Mapped[str] = mapped_column(String, nullable=False, default="public")
+    snmp_port: Mapped[int] = mapped_column(Integer, nullable=False, default=161)
+    link_capacity_bps: Mapped[float | None] = mapped_column(Float, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), onupdate=func.now())

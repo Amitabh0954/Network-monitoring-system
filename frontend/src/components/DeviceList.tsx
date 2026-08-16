@@ -5,13 +5,14 @@ export function DeviceList({ onSelect, selectedId }: { onSelect: (deviceId: stri
   const { devices, incidents, metricsByDevice } = useLiveState();
 
   return (
-    <table style={{ width: "100%", borderCollapse: "collapse" }}>
+    <table>
       <thead>
-        <tr style={{ textAlign: "left", borderBottom: "1px solid #333" }}>
-          <th style={{ padding: "8px 4px" }}>Device</th>
-          <th style={{ padding: "8px 4px" }}>IP</th>
-          <th style={{ padding: "8px 4px" }}>Status</th>
-          <th style={{ padding: "8px 4px" }}>Last Latency</th>
+        <tr>
+          <th>Device</th>
+          <th>IP</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th style={{ textAlign: "right" }}>Latency</th>
         </tr>
       </thead>
       <tbody>
@@ -26,17 +27,18 @@ export function DeviceList({ onSelect, selectedId }: { onSelect: (deviceId: stri
               key={device.id}
               onClick={() => onSelect(device.id)}
               style={{
-                cursor: "pointer",
-                backgroundColor: selectedId === device.id ? "rgba(127,127,127,0.15)" : undefined,
-                borderBottom: "1px solid #222",
+                background: selectedId === device.id ? "var(--gridline)" : undefined,
               }}
             >
-              <td style={{ padding: "8px 4px" }}>{device.name}</td>
-              <td style={{ padding: "8px 4px" }}>{device.ip_address}</td>
-              <td style={{ padding: "8px 4px" }}>
+              <td>{device.name}</td>
+              <td className="mono" style={{ color: "var(--text-secondary)" }}>
+                {device.ip_address}
+              </td>
+              <td style={{ color: "var(--text-muted)", fontSize: 12 }}>{device.device_type}</td>
+              <td>
                 <DeviceStatusBadge status={status} />
               </td>
-              <td style={{ padding: "8px 4px" }}>
+              <td className="mono" style={{ textAlign: "right" }}>
                 {latest?.latency_ms != null ? `${latest.latency_ms.toFixed(1)} ms` : "—"}
               </td>
             </tr>

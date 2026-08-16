@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.metric import Metric
 from app.probing.models import ProbeResult
+from app.probing.snmp import SnmpProbeResult
 
 
 async def record_probe_results(db: AsyncSession, results: list[ProbeResult]) -> list[Metric]:
@@ -27,6 +28,45 @@ async def record_probe_results(db: AsyncSession, results: list[ProbeResult]) -> 
     for m in metrics:
         await db.refresh(m)
     return metrics
+
+
+async def get_latest_snmp_metric(db: AsyncSession, device_id: uuid.UUID) -> Metric | None:
+    result = await db.execute(
+        select(Metric)
+        .where(Metric.device_id == device_id, Metric.check_type == "snmp")
+        .order_by(Metric.timestamp.desc())
+        .limit(1)
+    )
+    return result.scalars().first()
+
+
+async def record_snmp_metric(
+    db: AsyncSession,
+    device_id: uuid.UUID,
+    result: SnmpProbeResult,
+    bandwidth_in_bps: float | None,
+    bandwidth_out_bps: float | None,
+) -> Metric:
+    metric = Metric(
+        device_id=device_id,
+        timestamp=result.timestamp,
+        check_type="snmp",
+        is_reachable=result.is_reachable,
+        error_message=result.error_message,
+        if_oper_status=result.if_oper_status,
+        if_in_octets=result.if_in_octets,
+        if_out_octets=result.if_out_octets,
+        if_in_errors=result.if_in_errors,
+        if_out_errors=result.if_out_errors,
+        if_in_discards=result.if_in_discards,
+        bandwidth_in_bps=bandwidth_in_bps,
+        bandwidth_out_bps=bandwidth_out_bps,
+        cpu_pct=result.cpu_pct,
+    )
+    db.add(metric)
+    await db.commit()
+    await db.refresh(metric)
+    return metric
 
 
 async def list_metrics(

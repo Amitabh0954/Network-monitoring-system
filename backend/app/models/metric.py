@@ -21,4 +21,15 @@ class Metric(Base):
     tcp_port: Mapped[int | None] = mapped_column(Integer, nullable=True)
     error_message: Mapped[str | None] = mapped_column(String, nullable=True)
 
+    # SNMP fields (check_type == "snmp")
+    if_oper_status: Mapped[str | None] = mapped_column(String, nullable=True)
+    if_in_octets: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    if_out_octets: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    bandwidth_in_bps: Mapped[float | None] = mapped_column(Float, nullable=True)
+    bandwidth_out_bps: Mapped[float | None] = mapped_column(Float, nullable=True)
+    if_in_errors: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    if_out_errors: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    if_in_discards: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    cpu_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+
     __table_args__ = (Index("ix_metrics_device_ts", "device_id", "timestamp"),)

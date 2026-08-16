@@ -22,6 +22,15 @@ SEED_DEVICES = [
         "check_types": ["icmp", "tcp"],
         "tcp_ports": [443],
     },
+    {
+        "name": "SNMP Test Device",
+        "ip_address": "snmpsim",
+        "device_type": "router",
+        "check_types": ["snmp"],
+        "snmp_community": "public",
+        "snmp_port": 161,
+        "link_capacity_bps": 1_000_000_000.0,
+    },
 ]
 
 

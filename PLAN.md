@@ -47,17 +47,32 @@ make the project stand out.
 
 ## Phase 5: SNMP
 
-13. [ ] **SNMP polling** — pysnmp integration: CPU/memory, `ifOperStatus`,
-    `ifHCInOctets`/`ifHCOutOctets`, `ifInErrors`/`ifOutErrors`,
-    `ifInDiscards`. Store as new `metrics` rows (extend `check_type`).
-14. [ ] **Counter math** — rate derivation (`(now - prev) * 8 / dt`), 32-bit
-    counter wraparound detection/correction, prefer 64-bit `ifHC*` counters.
-15. [ ] **SNMP-driven rules** — rules 4-8 (`INTERFACE_FAILURE`,
-    `CONGESTION`, `LINK_DEGRADATION`, `RESOURCE_EXHAUSTION`), plus a device
-    `snmp_community`/credentials field and SNMP-enabled seed devices
-    (e.g. local router if it exposes SNMP, or an `snmpsim`-simulated one).
+13. [x] **SNMP polling** — pysnmp integration: `ifOperStatus`,
+    `ifHCInOctets`/`ifHCOutOctets` (64-bit), `ifInErrors`/`ifOutErrors`,
+    `ifInDiscards`, plus best-effort CPU (`hrProcessorLoad`, nullable —
+    memory left as a documented gap, see note below). Stored as new
+    `metrics` rows with `check_type="snmp"`.
+14. [x] **Counter math** — pure `compute_rate_bps()` (`detection/counters.py`,
+    8 unit tests): rate derivation, 32/64-bit wraparound correction, treats a
+    real counter reset (delta still negative after correction) as "no
+    reading" rather than a bogus spike.
+15. [x] **SNMP-driven rules** — `INTERFACE_FAILURE`, `CONGESTION`,
+    `LINK_DEGRADATION` (error/discard deltas since last poll),
+    `RESOURCE_EXHAUSTION` (CPU only — see note), each a pure function with
+    unit tests. Device gained `snmp_community`/`snmp_port`/
+    `link_capacity_bps`. Test target: an `snmpsim` container in
+    `docker-compose.yml`, seeded as "SNMP Test Device" — verified live:
+    real counters increasing, bandwidth rate computed correctly across
+    samples, and a genuine `LINK_DEGRADATION` incident opened from its
+    (deliberately noisy) simulated error counters.
 16. [ ] **SNMP traps** — trap receiver for instant interface-down
-    notification vs. waiting for the next poll cycle.
+    notification vs. waiting for the next poll cycle. *(Deferred — polling
+    only for now.)*
+
+    **Known gap:** memory usage (`hrStorage*` table walk) isn't
+    implemented — `RESOURCE_EXHAUSTION` currently fires on CPU only.
+    `cpu_pct` is also `None` on devices/simulators that don't expose
+    `hrProcessorLoad` (confirmed on the `snmpsim` test target).
 
 ## Phase 6: Correlation engine
 

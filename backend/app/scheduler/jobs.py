@@ -3,11 +3,21 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import async_session_maker
+from app.detection.counters import compute_rate_bps
 from app.detection.flap_damping import evaluate
-from app.detection.rules import rule_device_down, rule_high_latency, rule_packet_loss
+from app.detection.rules import (
+    rule_congestion,
+    rule_device_down,
+    rule_high_latency,
+    rule_interface_failure,
+    rule_link_degradation,
+    rule_packet_loss,
+    rule_resource_exhaustion,
+)
 from app.models.device import Device
 from app.probing import run_all_checks
 from app.probing.models import ProbeResult
+from app.probing.snmp import probe_snmp
 from app.schemas.incident import IncidentRead
 from app.schemas.metric import MetricRead
 from app.services import device_service, flap_state_service, incident_service, metric_service
@@ -21,15 +31,61 @@ async def poll_device(device_id: uuid.UUID) -> None:
             return
 
         results = await run_all_checks(device)
-        if not results:
-            return
-
-        metrics = await metric_service.record_probe_results(db, results)
-        for metric in metrics:
-            await manager.broadcast({"type": "metric", "payload": MetricRead.model_validate(metric).model_dump(mode="json")})
-
         for result in results:
+            metric = (await metric_service.record_probe_results(db, [result]))[0]
+            await _broadcast_metric(metric)
             await _evaluate_detection(db, device, result)
+
+        if "snmp" in device.check_types:
+            await _poll_snmp(db, device)
+
+
+def _delta(prev: int | None, curr: int | None) -> int | None:
+    if prev is None or curr is None:
+        return None
+    delta = curr - prev
+    return delta if delta >= 0 else None  # counter reset — skip this sample rather than report a bogus spike
+
+
+async def _poll_snmp(db: AsyncSession, device: Device) -> None:
+    result = await probe_snmp(device.id, device.ip_address, device.snmp_community, device.snmp_port)
+    prev_metric = await metric_service.get_latest_snmp_metric(db, device.id)
+
+    bandwidth_in_bps = bandwidth_out_bps = None
+    delta_in_errors = delta_out_errors = delta_in_discards = None
+    if prev_metric is not None:
+        bandwidth_in_bps = compute_rate_bps(prev_metric.if_in_octets, prev_metric.timestamp, result.if_in_octets, result.timestamp)
+        bandwidth_out_bps = compute_rate_bps(prev_metric.if_out_octets, prev_metric.timestamp, result.if_out_octets, result.timestamp)
+        delta_in_errors = _delta(prev_metric.if_in_errors, result.if_in_errors)
+        delta_out_errors = _delta(prev_metric.if_out_errors, result.if_out_errors)
+        delta_in_discards = _delta(prev_metric.if_in_discards, result.if_in_discards)
+
+    metric = await metric_service.record_snmp_metric(db, device.id, result, bandwidth_in_bps, bandwidth_out_bps)
+    await _broadcast_metric(metric)
+
+    if not result.is_reachable:
+        return
+
+    outcomes = [
+        rule_interface_failure(result.if_oper_status),
+        rule_link_degradation(delta_in_errors, delta_out_errors, delta_in_discards),
+        rule_resource_exhaustion(result.cpu_pct),
+    ]
+    if device.link_capacity_bps:
+        outcomes.append(rule_congestion(bandwidth_in_bps, bandwidth_out_bps, device.link_capacity_bps))
+
+    for outcome in outcomes:
+        await _broadcast_incident_if_changed(db, device.id, outcome)
+
+
+async def _broadcast_metric(metric) -> None:
+    await manager.broadcast({"type": "metric", "payload": MetricRead.model_validate(metric).model_dump(mode="json")})
+
+
+async def _broadcast_incident_if_changed(db: AsyncSession, device_id: uuid.UUID, outcome) -> None:
+    changed = await incident_service.apply_rule_outcome(db, device_id, outcome)
+    if changed is not None:
+        await manager.broadcast({"type": "incident", "payload": IncidentRead.model_validate(changed).model_dump(mode="json")})
 
 
 async def _evaluate_detection(db: AsyncSession, device: Device, result: ProbeResult) -> None:
@@ -42,8 +98,4 @@ async def _evaluate_detection(db: AsyncSession, device: Device, result: ProbeRes
         outcomes.append(rule_device_down(flap_state))
 
     for outcome in outcomes:
-        changed = await incident_service.apply_rule_outcome(db, device.id, outcome)
-        if changed is not None:
-            await manager.broadcast(
-                {"type": "incident", "payload": IncidentRead.model_validate(changed).model_dump(mode="json")}
-            )
+        await _broadcast_incident_if_changed(db, device.id, outcome)

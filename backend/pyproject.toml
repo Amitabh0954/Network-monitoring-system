@@ -20,6 +20,7 @@ dependencies = [
     "redis>=5.2",
     "icmplib>=3.0.4",
     "apscheduler>=3.10",
+    "pysnmp>=6.1",
 ]
 
 [project.optional-dependencies]

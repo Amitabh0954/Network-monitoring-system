@@ -9,12 +9,18 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 function formatTime(ts: string): string {
-  return new Date(ts).toLocaleString();
+  return new Date(ts).toLocaleString([], {
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 }
 
 export function IncidentPanel({ incidents, deviceNameById }: { incidents: Incident[]; deviceNameById: Record<string, string> }) {
   const [busyId, setBusyId] = useState<string | null>(null);
-  const sorted = [...incidents].sort((a, b) => (a.opened_at < b.opened_at ? 1 : -1)).slice(0, 25);
+  const sorted = [...incidents].sort((a, b) => (a.opened_at < b.opened_at ? 1 : -1)).slice(0, 30);
 
   async function handle(action: "acknowledge" | "resolve", incidentId: string) {
     setBusyId(incidentId);
@@ -27,53 +33,50 @@ export function IncidentPanel({ incidents, deviceNameById }: { incidents: Incide
   }
 
   if (sorted.length === 0) {
-    return <p style={{ color: "var(--text-muted)" }}>No incidents yet.</p>;
+    return <p style={{ color: "var(--text-muted)", fontSize: 13 }}>No incidents.</p>;
   }
 
   return (
-    <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+    <div>
       {sorted.map((incident) => (
-        <li
+        <div
           key={incident.id}
           style={{
             display: "flex",
             justifyContent: "space-between",
-            alignItems: "center",
-            padding: "8px 4px",
+            alignItems: "flex-start",
+            gap: 8,
+            padding: "7px 0",
             borderBottom: "1px solid var(--gridline)",
+            fontSize: 12,
           }}
         >
-          <div>
-            <span
-              style={{
-                display: "inline-block",
-                width: 8,
-                height: 8,
-                borderRadius: "50%",
-                backgroundColor: STATUS_COLORS[incident.status],
-                marginRight: 8,
-              }}
-            />
-            <strong>{incident.incident_type}</strong>
-            <span style={{ color: "var(--text-secondary)" }}> — {deviceNameById[incident.device_id] ?? incident.device_id}</span>
-            <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-              {incident.status} · opened {formatTime(incident.opened_at)}
+          <div style={{ minWidth: 0 }}>
+            <div>
+              <span className="mono" style={{ color: STATUS_COLORS[incident.status], fontWeight: 600 }}>
+                {incident.status}
+              </span>{" "}
+              <span style={{ fontWeight: 600 }}>{incident.incident_type}</span>
+            </div>
+            <div style={{ color: "var(--text-secondary)" }}>{deviceNameById[incident.device_id] ?? incident.device_id}</div>
+            <div className="mono" style={{ color: "var(--text-muted)" }}>
+              {formatTime(incident.opened_at)}
             </div>
           </div>
           {incident.status !== "RESOLVED" && (
-            <div style={{ display: "flex", gap: 6 }}>
+            <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
               {incident.status === "OPEN" && (
                 <button disabled={busyId === incident.id} onClick={() => handle("acknowledge", incident.id)}>
-                  Acknowledge
+                  ack
                 </button>
               )}
               <button disabled={busyId === incident.id} onClick={() => handle("resolve", incident.id)}>
-                Resolve
+                resolve
               </button>
             </div>
           )}
-        </li>
+        </div>
       ))}
-    </ul>
+    </div>
   );
 }
