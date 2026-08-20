@@ -16,6 +16,12 @@ async def list_incidents(status: str | None = None, db: AsyncSession = Depends(g
     return await incident_service.list_incidents(db, status=status)
 
 
+@router.get("/incidents/correlation-stats")
+async def correlation_stats(db: AsyncSession = Depends(get_db)):
+    """Alert count before vs. after correlation — see PLAN.md Phase 6."""
+    return await incident_service.get_correlation_stats(db)
+
+
 @router.get("/devices/{device_id}/incidents", response_model=list[IncidentRead])
 async def list_device_incidents(device_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     device = await device_service.get_device(db, device_id)

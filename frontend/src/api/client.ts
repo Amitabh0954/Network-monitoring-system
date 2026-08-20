@@ -14,6 +14,12 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return res.json();
 }
 
+export interface CorrelationStats {
+  raw_alert_count: number;
+  root_cause_alert_count: number;
+  suppressed_count: number;
+}
+
 export const api = {
   getDevices: () => request<Device[]>("/devices"),
   getIncidents: () => request<Incident[]>("/incidents"),
@@ -23,4 +29,5 @@ export const api = {
     request<Incident>(`/incidents/${incidentId}/acknowledge`, { method: "POST" }),
   resolveIncident: (incidentId: string) =>
     request<Incident>(`/incidents/${incidentId}/resolve`, { method: "POST" }),
+  getCorrelationStats: () => request<CorrelationStats>("/incidents/correlation-stats"),
 };

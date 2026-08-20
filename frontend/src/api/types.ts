@@ -11,6 +11,7 @@ export interface Device {
   snmp_community: string;
   snmp_port: number;
   link_capacity_bps: number | null;
+  parent_id: string | null;
   created_at: string;
   updated_at: string | null;
 }
@@ -49,6 +50,7 @@ export type IncidentStatus = "OPEN" | "ACKNOWLEDGED" | "RESOLVED";
 export interface Incident {
   id: string;
   device_id: string;
+  root_cause_incident_id: string | null;
   incident_type: IncidentType;
   status: IncidentStatus;
   opened_at: string;

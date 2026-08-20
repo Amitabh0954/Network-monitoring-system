@@ -9,6 +9,7 @@ class IncidentRead(BaseModel):
 
     id: uuid.UUID
     device_id: uuid.UUID
+    root_cause_incident_id: uuid.UUID | None = None
     incident_type: str
     status: str
     opened_at: datetime

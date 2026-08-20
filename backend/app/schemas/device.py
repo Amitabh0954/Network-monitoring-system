@@ -16,6 +16,7 @@ class DeviceBase(BaseModel):
     snmp_community: str = "public"
     snmp_port: int = 161
     link_capacity_bps: float | None = None
+    parent_id: uuid.UUID | None = None
 
 
 class DeviceCreate(DeviceBase):
@@ -34,6 +35,7 @@ class DeviceUpdate(BaseModel):
     snmp_community: str | None = None
     snmp_port: int | None = None
     link_capacity_bps: float | None = None
+    parent_id: uuid.UUID | None = None
 
 
 class DeviceRead(DeviceBase):

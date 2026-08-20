@@ -21,6 +21,7 @@ dependencies = [
     "icmplib>=3.0.4",
     "apscheduler>=3.10",
     "pysnmp>=6.1",
+    "networkx>=3.3",
 ]
 
 [project.optional-dependencies]

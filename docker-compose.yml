@@ -22,6 +22,14 @@ services:
 
   snmpsim:
     image: tandrup/snmpsim
+    # extra hostnames pointing at this same container, so we can seed a
+    # small fake topology (one "switch" + two "leaves") that fails as a
+    # unit when this container stops — see PLAN.md Phase 6 for why.
+    networks:
+      default:
+        aliases:
+          - sim-leaf-a
+          - sim-leaf-b
     ports:
       - "1161:161/udp"
 

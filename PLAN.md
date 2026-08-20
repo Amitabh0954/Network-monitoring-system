@@ -76,17 +76,38 @@ make the project stand out.
 
 ## Phase 6: Correlation engine
 
-17. [ ] **Topology model** — `parent_id` on `devices` (or LLDP/CDP
-    discovery later); build the dependency graph with NetworkX.
-18. [ ] **Root-cause walk** — on failure, walk up toward the monitoring
-    station; if an ancestor is also failing, mark this device's incident as
-    a symptom, not a cause.
-19. [ ] **Suppression + grace window** — one incident on the topmost failing
-    node, children linked via `root_cause_incident_id`; hold new failures in
-    a ~30s grace window before deciding, so simultaneous cascades resolve
-    as a whole.
-20. [ ] **Measure it** — induce a real failure (kill an upstream
-    device/container), report alert count before vs. after correlation.
+17. [x] **Topology model** — `devices.parent_id` (self-referential FK);
+    `correlation/topology.py` builds the dependency graph with NetworkX
+    (edges parent → child).
+18. [x] **Root-cause walk** — `find_root_cause()` (pure, 10 unit tests):
+    given the graph + the current set of failing devices, walks ancestors
+    to find the topmost failing one; returns `None` when the device itself
+    is the root cause. Covers cascades, siblings, unrelated failures, and
+    multi-level chains.
+19. [x] **Suppression + grace window** — `incidents.root_cause_incident_id`
+    links a suppressed child incident to its root's incident row. A 30s
+    grace window (`correlation_state_service.py`, Redis-backed
+    `down_since`/`failing_devices`) holds a new DEVICE_DOWN decision so
+    sibling failures have time to surface before root-cause is decided; if
+    the ancestor's own incident hasn't opened yet, the child's linkage is
+    deferred and self-corrects on the next poll once it has (observed live
+    — see below).
+20. [x] **Measure it** — demo topology seeded specifically to allow a real,
+    inducible cascade without extra infrastructure: `SNMP Test Device`
+    (the "switch") plus two leaf devices, all three ICMP-pinging the same
+    `snmpsim` container via Docker network aliases
+    (`sim-leaf-a`/`sim-leaf-b`). Stopping that one container fails all
+    three devices at once.
+
+    **Measured result:** `docker compose stop snmpsim` → 3 raw DEVICE_DOWN
+    incidents opened, but `GET /incidents/correlation-stats` showed only 1
+    counted as a top-level alert (`root_cause_alert_count`) with the other
+    2 correctly suppressed as children of the switch's incident
+    (`suppressed_count: 2` — a 3-alerts-to-1 reduction on the induced
+    failure, out of 7 total active incidents including background noise
+    from the public DNS targets). `docker compose start snmpsim` → all
+    three auto-resolved within one flap-damping recovery window (~50s),
+    still correctly linked to their root cause after resolving.
 
 ## Phase 7: Adaptive baselining
 

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import { DeviceDetail } from "../components/DeviceDetail";
 import { DeviceList } from "../components/DeviceList";
 import { deriveStatus } from "../components/DeviceStatusBadge";
 import { IncidentPanel } from "../components/IncidentPanel";
-import { LatencyChart } from "../components/LatencyChart";
 import { useLiveState } from "../store/liveState";
 
 function StatCount({ label, value, color }: { label: string; value: number; color?: string }) {
@@ -36,7 +36,9 @@ export function DashboardPage() {
     return counts;
   }, [devices, incidents, metricsByDevice]);
 
-  const openIncidentCount = incidents.filter((i) => i.status !== "RESOLVED").length;
+  const activeIncidents = incidents.filter((i) => i.status !== "RESOLVED");
+  const rootCauseIncidentCount = activeIncidents.filter((i) => i.root_cause_incident_id == null).length;
+  const suppressedCount = activeIncidents.length - rootCauseIncidentCount;
   const selectedDevice = devices.find((d) => d.id === selectedId) ?? null;
 
   useEffect(() => {
@@ -76,21 +78,15 @@ export function DashboardPage() {
         <StatCount label="Up" value={statusCounts.up} color="var(--status-good)" />
         <StatCount label="Down" value={statusCounts.down} color="var(--status-critical)" />
         <StatCount label="Warning" value={statusCounts.warning} color="var(--status-warning)" />
-        <StatCount label="Open incidents" value={openIncidentCount} />
+        <StatCount label="Alerts" value={rootCauseIncidentCount} color="var(--status-critical)" />
+        {suppressedCount > 0 && <StatCount label="Suppressed" value={suppressedCount} />}
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 320px" }}>
         <div style={{ borderRight: "1px solid var(--border)", padding: "16px 20px" }}>
           <DeviceList onSelect={setSelectedId} selectedId={selectedId} />
 
-          {selectedDevice && (
-            <div style={{ marginTop: 24 }}>
-              <h2 style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", margin: "0 0 10px" }}>
-                {selectedDevice.name} — latency
-              </h2>
-              <LatencyChart device={selectedDevice} metrics={metricsByDevice[selectedDevice.id] ?? []} />
-            </div>
-          )}
+          {selectedDevice && <DeviceDetail device={selectedDevice} metrics={metricsByDevice[selectedDevice.id] ?? []} />}
         </div>
 
         <div style={{ padding: "16px 20px" }}>
